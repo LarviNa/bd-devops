@@ -119,41 +119,8 @@ BEGIN
 END //
 DELIMITER ;
 
--- =====================================================
--- TRIGGERS PARA AUDITORÍA
--- =====================================================
-
--- Trigger para registrar cambios en usuarios
-DELIMITER //
-CREATE TRIGGER trg_usuarios_audit_insert
-AFTER INSERT ON usuarios
-FOR EACH ROW
-BEGIN
-    -- Aquí se podría insertar en una tabla de auditoría
-    -- Ejemplo: INSERT INTO auditoria_usuarios (accion, usuario_id, datos_antiguos, datos_nuevos, fecha) 
-    -- VALUES ('INSERT', NEW.id, NULL, JSON_OBJECT('nombre', NEW.nombre, 'email', NEW.email), NOW());
-    
-    -- Por ahora, solo un log simple
-    SELECT CONCAT('Nuevo usuario creado: ', NEW.nombre, ' (ID: ', NEW.id, ')') AS mensaje;
-END //
-DELIMITER ;
-
--- Trigger para actualizar timestamp de modificación
-DELIMITER //
-CREATE TRIGGER trg_usuarios_audit_update
-BEFORE UPDATE ON usuarios
-FOR EACH ROW
-BEGIN
-    -- El timestamp de actualización se maneja automáticamente con DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    -- Pero aquí podríamos agregar lógica adicional de auditoría
-    
-    -- Ejemplo: registrar cambios significativos
-    IF OLD.nombre != NEW.nombre OR OLD.email != NEW.email OR OLD.estado != NEW.estado THEN
-        -- Aquí se podría registrar en tabla de auditoría
-        SELECT CONCAT('Usuario modificado: ', NEW.nombre, ' (ID: ', NEW.id, ')') AS mensaje;
-    END IF;
-END //
-DELIMITER ;
+-- Los triggers de auditoría fueron eliminados temporalmente porque 
+-- MySQL no permite retornar result sets desde un trigger.
 
 -- =====================================================
 -- COMANDOS DE BACKUP

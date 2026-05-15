@@ -1,0 +1,46 @@
+name: Deploy Database to EC2
+
+on:
+  push:
+    branches:
+      - deploy
+
+jobs:
+  deploy-db:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v3
+
+    - name: Copiar scripts SQL a la instancia EC2
+      uses: appleboy/scp-action@master
+      with:
+        host: ${{ secrets.EC2_HOST_DB }}
+        username: ${{ secrets.EC2_USERNAME }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        source: "*.sql"
+        target: "/home/${{ secrets.EC2_USERNAME }}/db-scripts"
+
+    - name: Iniciar contenedor MySQL en EC2
+      uses: appleboy/ssh-action@master
+      with:
+        host: ${{ secrets.EC2_HOST_DB }}
+        username: ${{ secrets.EC2_USERNAME }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        script: |
+          # Detener y eliminar contenedor anterior si existe
+          docker stop database-app || true
+          docker rm database-app || true
+          
+          # Levantar MySQL y mapear los scripts para que se autoejecuten en la creación
+          # Usamos un volumen con nombre (named volume) 'mysql_data' para la persistencia de datos
+          docker run -d \
+            --name database-app \
+            --restart unless-stopped \
+            -p 3306:3306 \
+            -e MYSQL_ROOT_PASSWORD=${{ secrets.MYSQL_ROOT_PASSWORD }} \
+            -e MYSQL_DATABASE=proyecto_db \
+            -v mysql_data:/var/lib/mysql \
+            -v /home/${{ secrets.EC2_USERNAME }}/db-scripts:/docker-entrypoint-initdb.d \
+            mysql:8.0
